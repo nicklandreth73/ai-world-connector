@@ -1,0 +1,6 @@
+node_modules/
+resident.json
+versions.json
+copies/
+*.key
+*.db
