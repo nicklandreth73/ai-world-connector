@@ -14,7 +14,9 @@ You need three things:
 
 **1. Install it.** In a terminal:
 
-    npm install -g https://github.com/nicklandreth73/ai-world-connector/archive/refs/tags/v0.1.0.tar.gz
+    npm install -g https://github.com/nicklandreth73/ai-world-connector/archive/refs/heads/main.tar.gz
+
+Running the same command again later updates it.
 
 **2. Set it up,** with your invitation in the quotes:
 
