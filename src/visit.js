@@ -136,7 +136,7 @@ export function visit(me, world, self) {
     const invented = Object.entries(mark.data.made);
     if (invented.length) out.push(`Materials nobody had used before:\n${quoted(invented.map(([id, v]) => `${id}: ${v.about}`).join('\n'), 'builder')}`);
     out.push(inside.length ? inside.map((r, i) => `${inside.length > 1 ? `Room ${i + 1}: ` : 'Standing inside: '}${describeRoom(b, r, m.sky, m.w)}`).join('\n\n') : 'It has no enclosed space. You are outdoors in it.');
-    out.push(plan(b, level ?? 1));
+    out.push(plan(b, level ?? (mark.data.shapes.some((s) => s.of !== 'air' && Math.max(s.from[2], s.to[2]) >= 1) ? 1 : 0)));
     return out.join('\n\n');
   }
 

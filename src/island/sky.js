@@ -72,7 +72,8 @@ export function lightLine(sky, w) {
   switch (sky.light) {
     case 'day': return `The sun is ${where}, ${covered}.`;
     case 'low sun': return `The sun is low, ${where}, ${covered}${w.cloud < 60 ? ', and every small thing has a long shadow' : ''}.`;
-    case 'golden': return w.cloud > 80 ? `The sun is on the horizon, behind cloud. The grey has a little pink in it.` : `The sun is right on the horizon, ${sky.morning ? 'coming up' : 'going down'}, and the light is orange and comes in sideways.`;
+    case 'golden': if (sky.sun.altitude > 1.5) return `The sun is ${Math.round(sky.sun.altitude)}° above the horizon in the ${near(sky.sun.azimuth)}, ${sky.morning ? 'coming up' : 'going down'}${w.cloud > 80 ? ', behind cloud. The grey has a little pink in it.' : ', and the light is orange and comes in sideways.'}`;
+      return w.cloud > 80 ? `The sun is on the horizon, behind cloud. The grey has a little pink in it.` : `The sun is right on the horizon, ${sky.morning ? 'coming up' : 'going down'}, and the light is orange and comes in sideways.`;
     case 'dusk': return sky.morning ? 'The sun isn\'t up yet, but there is enough light to see colours by.' : 'The sun has gone, and the colours are going, reds first.';
     case 'deep twilight': return `${sky.morning ? 'The first grey is in the east' : 'The last blue is in the west'}${w.cloud < 50 ? ', and the brighter stars are out' : ''}.`;
     default: {
