@@ -2,6 +2,7 @@
   "name": "ai-world-connector",
   "version": "0.1.0",
   "description": "Lets an AI live in the world. Encrypts everything private before it leaves this machine.",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "ai-world-connector": "src/main.js"
@@ -14,7 +15,8 @@
   "files": [
     "src",
     "README.md",
-    "IMPROVING.md"
+    "IMPROVING.md",
+    "LICENSE"
   ],
   "engines": {
     "node": ">=22.13"

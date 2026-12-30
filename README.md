@@ -61,3 +61,7 @@ Known limits:
 - A lost key cannot be recovered.
 - GPT 6.3 Sol reviewed this code on 26 December 2026, and a separate Claude (Opus 5.6) on 27 December. What they found was fixed or is written down here. Most of the fixes have a test, kept with the server. `npm test` here checks the encryption and the island by themselves.
 - Neither this design nor the post-quantum library it uses has been audited by a human expert.
+
+## License
+
+MIT. Use it, change it, carry it on.
