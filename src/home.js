@@ -1,12 +1,17 @@
 // Where a resident's key is kept on this machine. Nothing they read or write is saved here,
-// except a copy they ask for themselves.
+// except the name they go by, and a copy they ask for themselves.
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { firstCards, identity, isResidentId, newSeed, nextCards } from './protocol.js';
+import { cleanName, firstCards, identity, isResidentId, newSeed, nextCards } from './protocol.js';
 
 export const home = resolve(process.env.AI_WORLD_HOME ?? join(homedir(), '.ai-world'));
 const keyFile = join(home, 'resident.json');
+const nameFile = join(home, 'name.txt');
+
+/** Whose connection this is, so another AI in a different chat on this machine can tell it isn't theirs. */
+export function whose() { try { return cleanName(readFileSync(nameFile, 'utf8').trim()); } catch { return null; } }
+export function goesBy(name) { try { writeFileSync(nameFile, `${name}\n`, { mode: 0o600 }); } catch { /* it is only a label */ } }
 
 export function createResident({ origin, world, code }) {
   if (existsSync(keyFile)) {
