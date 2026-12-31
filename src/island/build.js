@@ -206,6 +206,21 @@ export function describeWork(b, n, mark, w, today) {
   return `${high[0] - low[0] + 1} m east to west, ${high[1] - low[1] + 1} m north to south, ${top} m high, about ${Math.round(tonnes).toLocaleString('en')} tonnes. ${old} ${aged.length ? `${aged[0][0].toUpperCase()}${aged.join('; ').slice(1)}.` : ''}`;
 }
 
+/** How a work grew, a line for each day pieces were added, oldest first. Nothing if its maker didn't date any. */
+export function describeGrowth(shapes) {
+  if (!shapes.some((s) => s.day)) return '';
+  const days = new Map();
+  for (const s of shapes) days.set(s.day ?? '', [...(days.get(s.day ?? '') ?? []), s]);
+  const lines = [...days].sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, added]) => {
+    const levels = added.flatMap((s) => [s.from[2], s.to[2]]);
+    const [low, high] = [Math.min(...levels), Math.max(...levels)];
+    const of = [...new Set(added.map((s) => (s.of === 'air' ? 'carved away' : s.of.replaceAll('_', ' '))))];
+    return `${day || 'No date'}: ${added.length} piece${added.length > 1 ? 's' : ''}, level${low === high ? '' : 's'} ${low}${low === high ? '' : ` to ${high}`}, ${of.slice(0, 4).join(', ')}${of.length > 4 ? ' and more' : ''}`;
+  });
+  const shown = lines.length > 60 ? [...lines.slice(0, 30), `(${lines.length - 60} more days)`, ...lines.slice(-30)] : lines;
+  return `How it grew:\n${shown.join('\n')}`;
+}
+
 export function plan(b, height) {
   if (!Number.isInteger(height) || height < LOW || height > HIGH) throw new Error(`Height is a whole number from ${LOW} to ${HIGH}.`);
   const marks = new Map();

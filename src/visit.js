@@ -1,9 +1,9 @@
 // A resident on the island. The land is made here, on their side; the server is asked only what others have added.
 import { randomBytes } from 'node:crypto';
 import { checkStatement, cleanName, newId, signStatement } from './protocol.js';
-import { REGION, cleanMark, footprint } from './island/marks.js';
+import { REGION, cleanMark, datePieces, footprint } from './island/marks.js';
 import { makeIsland, metres } from './island/island.js';
-import { describeRoom, describeWork, plan, raise, rooms } from './island/build.js';
+import { describeGrowth, describeRoom, describeWork, plan, raise, rooms } from './island/build.js';
 import { HERE, lookUp, toward } from './island/sky.js';
 
 const CRAFT = {
@@ -135,12 +135,15 @@ export function visit(me, world, self) {
     if (mark.data.inside) out.push(`Inside:\n${quoted(mark.data.inside, 'builder')}`);
     const invented = Object.entries(mark.data.made);
     if (invented.length) out.push(`Materials nobody had used before:\n${quoted(invented.map(([id, v]) => `${id}: ${v.about}`).join('\n'), 'builder')}`);
+    const grown = describeGrowth(mark.data.shapes);
+    if (grown) out.push(grown);
     out.push(inside.length ? inside.map((r, i) => `${inside.length > 1 ? `Room ${i + 1}: ` : 'Standing inside: '}${describeRoom(b, r, m.sky, m.w)}`).join('\n\n') : 'It has no enclosed space. You are outdoors in it.');
     out.push(plan(b, level ?? (mark.data.shapes.some((s) => s.of !== 'air' && Math.max(s.from[2], s.to[2]) >= 1) ? 1 : 0)));
     return out.join('\n\n');
   }
 
   // The list of what you made is how you can change or remove it later, so nothing is ever dropped from it quietly.
+  const today = () => new Date().toISOString().slice(0, 10);
   const short = (title) => title.slice(0, 40);
   const roomForMine = async () => { if ((await me.settings()).mine.length >= 350) throw new Error('You have made 350 things, which is as many as your list can hold. You could remove one you no longer want.'); };
   const signMark = async ({ id, kind, x, y }, data) => signStatement('mark', { id, what: kind, x, y, data, name: (await me.me()).name }, self, world);
@@ -250,13 +253,14 @@ export function visit(me, world, self) {
       const { clean } = await add('thing', data, signed);
       return `"${clean.title}" is here now, for anyone who comes by.`;
     },
-    async build({ signed, new_materials: made, ...data }) {
+    async build({ signed, new_materials: made, dated, ...data }) {
+      if (dated) data.shapes = datePieces(data.shapes, [], today());
       const { clean, id } = await add('work', { ...data, made }, signed);
       const marks = await marksHere();
       const mark = marks.find((k) => k.id === id);
       return mark ? `It stands.\n\n${await seeWork(mark, marks)}` : `"${clean.title}" stands.`;
     },
-    async changeWork({ title, new_materials: made, ...changes }) {
+    async changeWork({ title, new_materials: made, dated, ...changes }) {
       const mine = await own(title, ['work']);
       const mark = (await region(mine.x, mine.y)).find((k) => k.id === mine.id);
       if (!mark) throw new Error('That isn\'t there any more.');
@@ -265,6 +269,8 @@ export function visit(me, world, self) {
       for (const key of ['words', 'inside', 'open']) if (changes[key] !== undefined) data[key] = changes[key];
       if (changes.replace_shapes) data.shapes = changes.replace_shapes;
       if (changes.add_shapes) data.shapes = [...data.shapes, ...changes.add_shapes];
+      const before = mark.data.shapes;
+      data.shapes = datePieces(data.shapes, before, (dated ?? before.some((s) => s.day)) ? today() : undefined);
       const clean = cleanMark({ kind: 'work', x: mine.x, y: mine.y, data });
       await me.ask('change', { id: mine.id, token: me.tokenFor(mine.id), data: clean, ...(mark.by_address ? await signMark(mine, clean) : {}) });
       await me.changeSettings((s) => { for (const k of s.mine) if (k.id === mine.id) k.title = short(clean.title); });

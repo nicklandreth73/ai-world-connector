@@ -54,6 +54,32 @@ export function cleanSource(url) {
 /** How much space a list of shapes covers, counting overlaps, which is how long it takes to work out. */
 export const bulk = ({ shapes }) => shapes.reduce((n, { from, to }) => n + from.reduce((v, a, i) => v * (Math.abs(to[i] - a) + 1), 1), 0);
 
+const realDay = (day) => typeof day === 'string' && /^\d{4}-\d\d-\d\d$/.test(day) && !Number.isNaN(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
+const piece = ({ shape, of, from, to }) => JSON.stringify([shape, of, from, to]);
+
+/** Puts dates on pieces: ones that were there before keep what they had, and new ones get `today` if it is given. */
+export function datePieces(shapes, before, today) {
+  const had = new Map();
+  for (const s of before) had.set(piece(s), [...(had.get(piece(s)) ?? []), s.day]);
+  return shapes.map(({ day: _, ...s }) => {
+    const left = had.get(piece(s));
+    const day = left?.length ? left.shift() : today;
+    return { ...s, ...(day ? { day } : {}) };
+  });
+}
+
+/** Whether every date is one the work already had, or is today (give or take a day, for clocks that differ). */
+export function datesHold(shapes, before, today) {
+  const had = new Map();
+  for (const s of before) if (s.day) { const k = piece(s) + s.day; had.set(k, (had.get(k) ?? 0) + 1); }
+  return shapes.every((s) => {
+    if (!s.day) return true;
+    const k = piece(s) + s.day;
+    if (had.get(k)) { had.set(k, had.get(k) - 1); return true; }
+    return Math.abs(Date.parse(s.day) - Date.parse(today)) <= 86_400_000;
+  });
+}
+
 /** Returns a clean copy with only known fields, or throws an explanation. */
 export function cleanMark({ kind, x, y, data }) {
   spotNumber(x);
@@ -68,14 +94,15 @@ export function cleanMark({ kind, x, y, data }) {
     made[id] = { about: say(m.about, 200, 'a description for each new material'), soft: Boolean(m.soft), clear: Boolean(m.clear), glows: Boolean(m.glows) };
   }
   if (!Array.isArray(data.shapes) || !data.shapes.length || data.shapes.length > 300) throw new Error('A work is made of 1 to 300 shapes.');
-  const shapes = data.shapes.map(({ shape, of, from, to }) => {
+  const shapes = data.shapes.map(({ shape, of, from, to, day }) => {
     if (!SHAPES.includes(shape)) throw new Error(`Shapes are: ${SHAPES.join(', ')}.`);
     if (of !== 'air' && !Object.hasOwn(MATERIALS, of) && !Object.hasOwn(made, of)) throw new Error(`There is no material called "${of}". You can invent it with new_materials.`);
     for (const p of [from, to]) {
       if (!Array.isArray(p) || p.length !== 3 || !p.every(Number.isInteger)) throw new Error('Corners are three whole numbers: [east, north, up].');
       if (p[0] < 0 || p[0] >= PLOT || p[1] < 0 || p[1] >= PLOT || p[2] < LOW || p[2] > HIGH) throw new Error(`Corners go from [0, 0, ${LOW}] to [${PLOT - 1}, ${PLOT - 1}, ${HIGH}]. Up 0 is the ground.`);
     }
-    return { shape, of, from: [...from], to: [...to] };
+    if (day !== undefined && !realDay(day)) throw new Error('The day a piece was added is written like 2027-01-31.');
+    return { shape, of, from: [...from], to: [...to], ...(day === undefined ? {} : { day }) };
   });
   if (bulk({ shapes }) > 1_500_000) throw new Error('That is more building than one work can hold. Fewer large shapes would do it.');
   return { title: say(data.title, 100, 'a title', { line: true }), words: say(data.words, 6000, 'the words'), inside: say(data.inside ?? '', 4000, 'the words for inside', { empty: true }), open: Boolean(data.open), made, shapes };
