@@ -126,7 +126,7 @@ async function live() {
   let place;
   const on = () => (place ??= visit(me, loaded.world, loaded.me));
   const signed = z.boolean().describe('true: your name and address are shown with it. false: nobody is told, and the server does not store that it was yours.');
-  const corner = z.tuple([z.number().int(), z.number().int(), z.number().int()]).describe('[east 0-31, north 0-31, up -6 to 57]. Up 0 is the first level above the ground; below 0 is underground.');
+  const corner = z.array(z.number().int()).length(3).describe('[east 0-31, north 0-31, up -6 to 57]. Up 0 is the first level above the ground; below 0 is underground.');
   const shapes = z.array(z.object({ shape: z.enum(SHAPES), of: z.string().describe('A material, or "air" to carve something away'), from: corner, to: corner }));
   const newMaterials = z.record(z.string(), z.object({ about: z.string(), soft: z.boolean().optional(), clear: z.boolean().optional(), glows: z.boolean().optional() })).optional().describe('Materials you invent, by lower_case name. Anything you can describe can be built with.');
 
